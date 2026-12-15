@@ -2,20 +2,8 @@
 set -euo pipefail
 
 # ============================================================
-# Turnip Gen8 (Adreno 830 / Snapdragon 8 Elite) — OPTIMIZED
-# LTO is DISABLED (Mesa requirement).
-#
-# Mga variant (i-set sa 1 para i-build):
-#   BUILD_NOLRZ=1        -> TU_DEBUG=nolrz           (unahin ito para sa shadow box)
-#   BUILD_NOLRZ_FC=1     -> TU_DEBUG=nolrz,nolrzfc
-#   BUILD_NOUBWC=1       -> TU_DEBUG=noubwc
-#   BUILD_SYSMEM=1       -> TU_DEBUG=sysmem
-#   BUILD_NOCONFORM=1    -> TU_DEBUG=noconform
-#   BUILD_COMPAT=1       -> TU_DEBUG=sysmem,noconform,noubwc
-#   BUILD_CUSTOM="a,b"   -> sarili mong TU_DEBUG flags
-#
-# Ang 8elite-clean ay laging nabubuo at gumagana pa rin ang
-# TU_DEBUG env var. Sa mga variant, naka-bake na ang flags.
+# Turnip A640 (Poco X3 Pro / Adreno 640) — Build Script
+# LTO is DISABLED.
 # ============================================================
 
 green='\033[0;32m'
@@ -28,13 +16,12 @@ workdir="$base_workdir/turnip_workdir"
 sdkver="35"
 mesasrc="https://github.com/whitebelyash/mesa-unified"
 srcfolder="mesa"
-branch="turnip/gen8"
+# I-set sa tamang branch ng mesa-unified para sa A6XX / Turnip
+branch="main"
 
 BUILD_VERSION="${BUILD_VERSION:-dev}"
 MESA_REF="${MESA_REF:-}"
 BUILD_NOLRZ="${BUILD_NOLRZ:-0}"
-BUILD_NOLRZ_FC="${BUILD_NOLRZ_FC:-0}"
-BUILD_NOUBWC="${BUILD_NOUBWC:-0}"
 BUILD_SYSMEM="${BUILD_SYSMEM:-0}"
 BUILD_NOCONFORM="${BUILD_NOCONFORM:-0}"
 BUILD_COMPAT="${BUILD_COMPAT:-0}"
@@ -44,36 +31,45 @@ BUILD_CUSTOM="${BUILD_CUSTOM:-}"
 COMMON_FLAGS="-O3 -fno-math-errno -fno-semantic-interposition -fno-strict-aliasing -fno-delete-null-pointer-checks -fomit-frame-pointer -pipe"
 
 if [[ -z "${ANDROID_NDK_LATEST_HOME:-}" ]]; then
-    echo -e "${red} - ANDROID_NDK_LATEST_HOME is not set ${nocolor}"
+    echo -e "${red} - ANDROID_NDK_LATEST_HOME is not set${nocolor}"
     exit 1
 fi
 ndk="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
 run_all() {
-    echo "====== Begin building Optimized Turnip Gen8 V$BUILD_VERSION ======"
+    echo "====== Begin building Turnip A640 V$BUILD_VERSION ======"
     check_deps
     prepare_workdir
 
-    # Clean build: walang forced flags, gumagana ang TU_DEBUG env var
-    build_lib_for_android 8elite-clean ""
+    build_lib_for_android a640-clean ""
 
-    [[ "$BUILD_NOLRZ" == "1" ]]      && build_lib_for_android 8elite-nolrz "nolrz"
-    [[ "$BUILD_NOLRZ_FC" == "1" ]]   && build_lib_for_android 8elite-nolrzfc "nolrz,nolrzfc"
-    [[ "$BUILD_NOUBWC" == "1" ]]     && build_lib_for_android 8elite-noubwc "noubwc"
-    [[ "$BUILD_SYSMEM" == "1" ]]     && build_lib_for_android 8elite-sysmem "sysmem"
-    [[ "$BUILD_NOCONFORM" == "1" ]]  && build_lib_for_android 8elite-noconform "noconform"
-    [[ "$BUILD_COMPAT" == "1" ]]     && build_lib_for_android 8elite-compat "sysmem,noconform,noubwc"
-    if [[ -n "$BUILD_CUSTOM" ]]; then
-        build_lib_for_android "8elite-custom" "$BUILD_CUSTOM"
+    if [[ "$BUILD_NOLRZ" == "1" ]]; then
+        build_lib_for_android a640-nolrz "nolrz"
     fi
 
-    echo -e "${green}====== Done! Output zips: /tmp/mainline-turnip-*-V$BUILD_VERSION.zip ======${nocolor}"
+    if [[ "$BUILD_SYSMEM" == "1" ]]; then
+        build_lib_for_android a640-sysmem "sysmem"
+    fi
+
+    if [[ "$BUILD_NOCONFORM" == "1" ]]; then
+        build_lib_for_android a640-noconform "noconform"
+    fi
+
+    if [[ "$BUILD_COMPAT" == "1" ]]; then
+        build_lib_for_android a640-compat "sysmem,noconform,noubwc"
+    fi
+
+    if [[ -n "$BUILD_CUSTOM" ]]; then
+        build_lib_for_android "a640-custom" "$BUILD_CUSTOM"
+    fi
+
+    echo -e "${green}====== Done! Output zips: /tmp/turnip-*-V$BUILD_VERSION.zip ======${nocolor}"
 }
 
 check_deps() {
     for dep in $deps; do
         if ! command -v "$dep" >/dev/null 2>&1; then
-            echo -e "${red} - $dep not found ${nocolor}"
+            echo -e "${red} - $dep not found${nocolor}"
             exit 1
         fi
     done
@@ -125,19 +121,19 @@ build_lib_for_android() {
         local files
         files="$(grep -rlE '(os_get_option|getenv)\("TU_DEBUG"\)' src/freedreno/vulkan || true)"
         if [[ -z "$files" ]]; then
-            echo -e "${red} TU_DEBUG override pattern not found. Skipping '$name'. ${nocolor}"
+            echo -e "${red} TU_DEBUG override pattern not found. Skipping '$name'.${nocolor}"
             return 0
         fi
         for f in $files; do
             sed -i -E "s/(os_get_option|getenv)\(\"TU_DEBUG\"\)/\"$forced_debug\"/g" "$f"
         done
         if grep -rqE '(os_get_option|getenv)\("TU_DEBUG"\)' src/freedreno/vulkan; then
-            echo -e "${red} Some TU_DEBUG reads were not replaced. Skipping '$name'. ${nocolor}"
+            echo -e "${red} Some TU_DEBUG reads were not replaced. Skipping '$name'.${nocolor}"
             return 0
         fi
     fi
 
-    echo "#define TUGEN8_DRV_VERSION \"v$BUILD_VERSION\"" > ./src/freedreno/vulkan/tu_version.h
+    echo "#define TUA640_DRV_VERSION \"v$BUILD_VERSION\"" > ./src/freedreno/vulkan/tu_version.h
 
     mkdir -p "$workdir/bin"
     ln -sf "$ndk/clang" "$workdir/bin/cc"
@@ -217,7 +213,7 @@ EOF
     ninja -C build-android-aarch64 install
 
     if [[ ! -f "$outdir/lib/libvulkan_freedreno.so" ]]; then
-        echo -e "${red} Build failed! ${nocolor}"
+        echo -e "${red} Build failed!${nocolor}"
         exit 1
     fi
 
@@ -242,9 +238,9 @@ EOF
     cat <<EOF >"meta.json"
 {
   "schemaVersion": 1,
-  "name": "Turnip Gen8 $name v$BUILD_VERSION",
-  "description": "Turnip Gen8 ($name) optimized stable, $flags_note. Mesa $mesa_ver, commit $commit",
-  "author": "actagz2134-blip",
+  "name": "Turnip $name v$BUILD_VERSION",
+  "description": "Turnip ($name) for Poco X3 Pro A640, $flags_note. Mesa $mesa_ver, commit $commit",
+  "author": "klacson84-crypto",
   "packageVersion": "1",
   "vendor": "Mesa",
   "driverVersion": "Mesa $mesa_ver",
@@ -252,8 +248,8 @@ EOF
   "libraryName": "libvulkan_freedreno.so"
 }
 EOF
-    rm -f "/tmp/mainline-turnip-$name-V$BUILD_VERSION.zip"
-    zip -j "/tmp/mainline-turnip-$name-V$BUILD_VERSION.zip" libvulkan_freedreno.so meta.json
+    rm -f "/tmp/turnip-$name-V$BUILD_VERSION.zip"
+    zip -j "/tmp/turnip-$name-V$BUILD_VERSION.zip" libvulkan_freedreno.so meta.json
     popd >/dev/null
 }
 
