@@ -4,17 +4,27 @@ on:
   workflow_dispatch:
     inputs:
       build_version:
-        description: "Build Version (hal. 53)"
+        description: "Build Version (hal. 55)"
         required: true
-        default: "53"
+        default: "55"
         type: string
       release_title:
         description: "Release Title"
         required: true
-        default: "Turnip A640 v53 (Poco X3 Pro)"
+        default: "Turnip A640 v55 (Poco X3 Pro)"
         type: string
       mesa_ref:
         description: "Optional: Mesa commit/tag (iwanang blangko para sa default branch)"
+        required: false
+        default: ""
+        type: string
+      build_fast:
+        description: "Build a640-fast? (1 = Oo, 0 = Hindi)"
+        required: true
+        default: "1"
+        type: string
+      fast_debug_flags:
+        description: "TU_DEBUG flags para sa a640-fast (blangko = pinaka-smooth)"
         required: false
         default: ""
         type: string
@@ -36,12 +46,12 @@ on:
       build_compat:
         description: "Build a640-compat? (1 = Oo, 0 = Hindi)"
         required: true
-        default: "0"
+        default: "1"
         type: string
       build_custom:
         description: "Custom TU_DEBUG flags para sa a640-custom (hal. sysmem,noubwc)"
         required: false
-        default: "sysmem,noubwc"
+        default: ""
         type: string
 
 permissions:
@@ -74,6 +84,8 @@ jobs:
         env:
           BUILD_VERSION: ${{ inputs.build_version }}
           MESA_REF: ${{ inputs.mesa_ref }}
+          BUILD_FAST: ${{ inputs.build_fast }}
+          FAST_DEBUG_FLAGS: ${{ inputs.fast_debug_flags }}
           BUILD_NOLRZ: ${{ inputs.build_nolrz }}
           BUILD_SYSMEM: ${{ inputs.build_sysmem }}
           BUILD_NOCONFORM: ${{ inputs.build_noconform }}
