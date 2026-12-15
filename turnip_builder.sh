@@ -21,15 +21,15 @@ branch="main"
 BUILD_VERSION="${BUILD_VERSION:-dev}"
 MESA_REF="${MESA_REF:-}"
 BUILD_FAST="${BUILD_FAST:-1}"
-FAST_DEBUG_FLAGS="${FAST_DEBUG_FLAGS:-noubwc}"
+FAST_DEBUG_FLAGS="${FAST_DEBUG_FLAGS:-}"
 BUILD_NOLRZ="${BUILD_NOLRZ:-0}"
 BUILD_SYSMEM="${BUILD_SYSMEM:-0}"
 BUILD_NOCONFORM="${BUILD_NOCONFORM:-0}"
-BUILD_COMPAT="${BUILD_COMPAT:-0}"
+BUILD_COMPAT="${BUILD_COMPAT:-1}"
 BUILD_CUSTOM="${BUILD_CUSTOM:-}"
 
-# Default flags para sa a640-clean
-CLEAN_DEBUG_FLAGS="${CLEAN_DEBUG_FLAGS:-sysmem,noubwc}"
+# Mas magaan na clean flag kaysa sysmem,noubwc
+CLEAN_DEBUG_FLAGS="${CLEAN_DEBUG_FLAGS:-noubwc}"
 
 # Balanced flags para sa Adreno 640
 COMMON_FLAGS="-O2 -fno-math-errno -fno-semantic-interposition -fno-strict-aliasing -fno-delete-null-pointer-checks -pipe"
