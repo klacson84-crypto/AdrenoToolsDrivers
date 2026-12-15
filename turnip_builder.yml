@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # ============================================================
-# Turnip Gen8 (Adreno 830 / Snapdragon 8 Elite) — OPTIMIZED
-# LTO is DISABLED (Mesa requirement).
+# Turnip A640 (Poco X3 Pro / Adreno 640) — Build Script
+# LTO is DISABLED.
 # ============================================================
 
 green='\033[0;32m'
@@ -16,12 +16,16 @@ workdir="$base_workdir/turnip_workdir"
 sdkver="35"
 mesasrc="https://github.com/whitebelyash/mesa-unified"
 srcfolder="mesa"
-branch="turnip/gen8"
+branch="main"
 
 BUILD_VERSION="${BUILD_VERSION:-dev}"
 MESA_REF="${MESA_REF:-}"
+BUILD_NOLRZ="${BUILD_NOLRZ:-0}"
+BUILD_SYSMEM="${BUILD_SYSMEM:-0}"
 BUILD_NOCONFORM="${BUILD_NOCONFORM:-0}"
 BUILD_COMPAT="${BUILD_COMPAT:-0}"
+BUILD_CUSTOM="${BUILD_CUSTOM:-}"
+CLEAN_DEBUG_FLAGS="${CLEAN_DEBUG_FLAGS:-sysmem,noubwc}"
 
 # Safe flags. Walang LTO, walang -ffast-math.
 COMMON_FLAGS="-O3 -fno-math-errno -fno-semantic-interposition -fno-strict-aliasing -fno-delete-null-pointer-checks -fomit-frame-pointer -pipe"
@@ -33,21 +37,33 @@ fi
 ndk="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
 run_all() {
-    echo "====== Begin building Optimized Turnip Gen8 V$BUILD_VERSION ======"
+    echo "====== Begin building Turnip A640 V$BUILD_VERSION ======"
     check_deps
     prepare_workdir
 
-    build_lib_for_android 8elite-clean ""
+    build_lib_for_android a640-clean "$CLEAN_DEBUG_FLAGS"
+
+    if [[ "$BUILD_NOLRZ" == "1" ]]; then
+        build_lib_for_android a640-nolrz "nolrz"
+    fi
+
+    if [[ "$BUILD_SYSMEM" == "1" ]]; then
+        build_lib_for_android a640-sysmem "sysmem"
+    fi
 
     if [[ "$BUILD_NOCONFORM" == "1" ]]; then
-        build_lib_for_android 8elite-noconform "noconform"
+        build_lib_for_android a640-noconform "noconform"
     fi
 
     if [[ "$BUILD_COMPAT" == "1" ]]; then
-        build_lib_for_android 8elite-compat "sysmem,noconform,noubwc"
+        build_lib_for_android a640-compat "sysmem,noconform,noubwc"
     fi
 
-    echo -e "${green}====== Done! Output zips: /tmp/mainline-turnip-*-V$BUILD_VERSION.zip ======${nocolor}"
+    if [[ -n "$BUILD_CUSTOM" ]]; then
+        build_lib_for_android "a640-custom" "$BUILD_CUSTOM"
+    fi
+
+    echo -e "${green}====== Done! Output zips: /tmp/turnip-*-V$BUILD_VERSION.zip ======${nocolor}"
 }
 
 check_deps() {
@@ -57,7 +73,7 @@ check_deps() {
             exit 1
         fi
     done
-    pip install mako
+    pip install mako || pip install --break-system-packages mako
 }
 
 prepare_workdir() {
@@ -115,7 +131,7 @@ build_lib_for_android() {
         fi
     fi
 
-    echo "#define TUGEN8_DRV_VERSION \"v$BUILD_VERSION\"" > ./src/freedreno/vulkan/tu_version.h
+    echo "#define TUA640_DRV_VERSION \"v$BUILD_VERSION\"" > ./src/freedreno/vulkan/tu_version.h
 
     mkdir -p "$workdir/bin"
     ln -sf "$ndk/clang" "$workdir/bin/cc"
@@ -211,13 +227,18 @@ EOF
     local commit
     commit="$(git rev-parse --short HEAD)"
 
+    local flags_note="env TU_DEBUG works"
+    if [[ -n "$forced_debug" ]]; then
+        flags_note="baked TU_DEBUG=$forced_debug"
+    fi
+
     pushd "$outdir/lib" >/dev/null
     cat <<EOF >"meta.json"
 {
   "schemaVersion": 1,
-  "name": "Turnip Gen8 $name v$BUILD_VERSION",
-  "description": "Turnip Gen8 ($name) optimized stable. Mesa $mesa_ver, commit $commit",
-  "author": "actagz2134-blip",
+  "name": "Turnip $name v$BUILD_VERSION",
+  "description": "Turnip ($name) for Poco X3 Pro A640, $flags_note. Mesa $mesa_ver, commit $commit",
+  "author": "klacson84-crypto",
   "packageVersion": "1",
   "vendor": "Mesa",
   "driverVersion": "Mesa $mesa_ver",
@@ -225,7 +246,8 @@ EOF
   "libraryName": "libvulkan_freedreno.so"
 }
 EOF
-    zip -j "/tmp/mainline-turnip-$name-V$BUILD_VERSION.zip" libvulkan_freedreno.so meta.json
+    rm -f "/tmp/turnip-$name-V$BUILD_VERSION.zip"
+    zip -j "/tmp/turnip-$name-V$BUILD_VERSION.zip" libvulkan_freedreno.so meta.json
     popd >/dev/null
 }
 
