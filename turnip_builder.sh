@@ -20,17 +20,19 @@ branch="main"
 
 BUILD_VERSION="${BUILD_VERSION:-dev}"
 MESA_REF="${MESA_REF:-}"
+BUILD_FAST="${BUILD_FAST:-1}"
+FAST_DEBUG_FLAGS="${FAST_DEBUG_FLAGS:-noubwc}"
 BUILD_NOLRZ="${BUILD_NOLRZ:-0}"
 BUILD_SYSMEM="${BUILD_SYSMEM:-0}"
 BUILD_NOCONFORM="${BUILD_NOCONFORM:-0}"
 BUILD_COMPAT="${BUILD_COMPAT:-0}"
 BUILD_CUSTOM="${BUILD_CUSTOM:-}"
 
-# Default flags para sa a640-clean (hindi nagku-quit sa outdoor streaming ng A640)
+# Default flags para sa a640-clean
 CLEAN_DEBUG_FLAGS="${CLEAN_DEBUG_FLAGS:-sysmem,noubwc}"
 
-# Safe flags. Walang LTO, walang -ffast-math.
-COMMON_FLAGS="-O3 -fno-math-errno -fno-semantic-interposition -fno-strict-aliasing -fno-delete-null-pointer-checks -fomit-frame-pointer -pipe"
+# Balanced flags para sa Adreno 640
+COMMON_FLAGS="-O2 -fno-math-errno -fno-semantic-interposition -fno-strict-aliasing -fno-delete-null-pointer-checks -pipe"
 
 if [[ -z "${ANDROID_NDK_LATEST_HOME:-}" ]]; then
     echo -e "${red} - ANDROID_NDK_LATEST_HOME is not set${nocolor}"
@@ -44,6 +46,10 @@ run_all() {
     prepare_workdir
 
     build_lib_for_android a640-clean "$CLEAN_DEBUG_FLAGS"
+
+    if [[ "$BUILD_FAST" == "1" ]]; then
+        build_lib_for_android a640-fast "$FAST_DEBUG_FLAGS"
+    fi
 
     if [[ "$BUILD_NOLRZ" == "1" ]]; then
         build_lib_for_android a640-nolrz "nolrz"
