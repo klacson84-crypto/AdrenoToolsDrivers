@@ -16,7 +16,6 @@ workdir="$base_workdir/turnip_workdir"
 sdkver="35"
 mesasrc="https://github.com/whitebelyash/mesa-unified"
 srcfolder="mesa"
-# I-set sa tamang branch ng mesa-unified para sa A6XX / Turnip
 branch="main"
 
 BUILD_VERSION="${BUILD_VERSION:-dev}"
@@ -26,6 +25,9 @@ BUILD_SYSMEM="${BUILD_SYSMEM:-0}"
 BUILD_NOCONFORM="${BUILD_NOCONFORM:-0}"
 BUILD_COMPAT="${BUILD_COMPAT:-0}"
 BUILD_CUSTOM="${BUILD_CUSTOM:-}"
+
+# Default flags para sa a640-clean (hindi nagku-quit sa outdoor streaming ng A640)
+CLEAN_DEBUG_FLAGS="${CLEAN_DEBUG_FLAGS:-sysmem,noubwc}"
 
 # Safe flags. Walang LTO, walang -ffast-math.
 COMMON_FLAGS="-O3 -fno-math-errno -fno-semantic-interposition -fno-strict-aliasing -fno-delete-null-pointer-checks -fomit-frame-pointer -pipe"
@@ -41,7 +43,7 @@ run_all() {
     check_deps
     prepare_workdir
 
-    build_lib_for_android a640-clean ""
+    build_lib_for_android a640-clean "$CLEAN_DEBUG_FLAGS"
 
     if [[ "$BUILD_NOLRZ" == "1" ]]; then
         build_lib_for_android a640-nolrz "nolrz"
