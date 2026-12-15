@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       build_version:
-        description: "Build Version (hal. 55)"
+        description: "Build Version (hal. 56)"
         required: true
-        default: "55"
+        default: "56"
         type: string
       release_title:
         description: "Release Title"
         required: true
-        default: "Turnip A640 v55 (Poco X3 Pro)"
+        default: "Turnip A640 v56 (Poco X3 Pro)"
         type: string
       mesa_ref:
         description: "Optional: Mesa commit/tag (iwanang blangko para sa default branch)"
@@ -49,9 +49,9 @@ on:
         default: "1"
         type: string
       build_custom:
-        description: "Custom TU_DEBUG flags para sa a640-custom (hal. sysmem,noubwc)"
+        description: "Custom TU_DEBUG flags para sa a640-custom (hal. nolrz o noconform)"
         required: false
-        default: ""
+        default: "nolrz"
         type: string
 
 permissions:
