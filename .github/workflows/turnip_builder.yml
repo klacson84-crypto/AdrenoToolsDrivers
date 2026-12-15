@@ -1,4 +1,4 @@
-name: Build Turnip Gen8 (8 Elite)
+name: Build Turnip A640 (Poco X3 Pro)
 
 on:
   workflow_dispatch:
@@ -10,17 +10,25 @@ on:
       release_title:
         description: 'Release Title'
         required: true
-        default: 'Turnip v51_ 8 elite lang mas maganda'
+        default: 'Turnip A640 v51 (Poco X3 Pro)'
       mesa_ref:
-        description: 'Optional: Mesa commit/tag (iwanang blangko para sa latest turnip/gen8)'
+        description: 'Optional: Mesa commit/tag (iwanang blangko para sa default branch)'
         required: false
         default: ''
+      build_nolrz:
+        description: 'Build a640-nolrz? (1 = Oo, 0 = Hindi)'
+        required: true
+        default: '1'
+      build_sysmem:
+        description: 'Build a640-sysmem? (1 = Oo, 0 = Hindi)'
+        required: true
+        default: '0'
       build_noconform:
-        description: 'Build 8elite-noconform? (1 = Oo, 0 = Hindi)'
+        description: 'Build a640-noconform? (1 = Oo, 0 = Hindi)'
         required: true
         default: '0'
       build_compat:
-        description: 'Build 8elite-compat? (1 = Oo, 0 = Hindi)'
+        description: 'Build a640-compat? (1 = Oo, 0 = Hindi)'
         required: true
         default: '0'
 
@@ -40,10 +48,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git meson ninja-build patchelf unzip curl python3-pip flex bison zip glslang-tools glslang-dev
 
-      - name: Build Turnip Gen8 Driver
+      - name: Build Turnip A640 Driver
         env:
           BUILD_VERSION: ${{ github.event.inputs.build_version }}
           MESA_REF: ${{ github.event.inputs.mesa_ref }}
+          BUILD_NOLRZ: ${{ github.event.inputs.build_nolrz }}
+          BUILD_SYSMEM: ${{ github.event.inputs.build_sysmem }}
           BUILD_NOCONFORM: ${{ github.event.inputs.build_noconform }}
           BUILD_COMPAT: ${{ github.event.inputs.build_compat }}
         run: |
@@ -53,15 +63,9 @@ jobs:
       - name: Release "turnip"
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: tu_v${{ github.event.inputs.build_version }}
+          tag_name: tu_a640_v${{ github.event.inputs.build_version }}
           name: ${{ github.event.inputs.release_title }}
           body: |
-            Mainline Turnip Vulkan V${{ github.event.inputs.build_version }}
-            Built from: https://github.com/whitebelyash/mesa-unified (turnip/gen8 branch).
-
-            Supported GPUs:
-            * Adreno 8XX Family: 840, 830, 829, 825, 810
-            * Adreno 7XX Family: any GPU supported by upstream Turnip
-            * Adreno 6XX Family: any GPU supported by upstream Turnip
-          files: /tmp/mainline-turnip-*-V${{ github.event.inputs.build_version }}.zip
-          
+            Custom Turnip Vulkan Driver for Poco X3 Pro (Adreno 640) — V${{ github.event.inputs.build_version }}
+            Built from: https://github.com/whitebelyash/mesa-unified
+          files: /tmp/turnip-*-V${{ github.event.inputs.build_version }}.zip
