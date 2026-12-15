@@ -68,7 +68,6 @@ jobs:
 
       - name: Build Turnip A640 packages
         env:
-          PATH: /home/runner/.local/bin:${{ env.PATH }}
           BUILD_VERSION: ${{ inputs.build_version }}
           MESA_REF: ${{ inputs.mesa_ref }}
           BUILD_NOLRZ: ${{ inputs.build_nolrz }}
