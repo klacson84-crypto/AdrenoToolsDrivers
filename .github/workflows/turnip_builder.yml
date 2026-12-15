@@ -54,11 +54,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git meson ninja-build pkg-config patchelf unzip curl \
+            python3-pip python3-mako flex bison zip glslang-tools
+          pip install --break-system-packages meson ninja mako || true
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       - name: Make build script executable
         run: chmod +x turnip_builder.sh
 
       - name: Build Turnip A640 packages
         env:
+          PATH: /home/runner/.local/bin:${{ env.PATH }}
           BUILD_VERSION: ${{ inputs.build_version }}
           MESA_REF: ${{ inputs.mesa_ref }}
           BUILD_NOLRZ: ${{ inputs.build_nolrz }}
