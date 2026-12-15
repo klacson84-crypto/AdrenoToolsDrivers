@@ -7,6 +7,7 @@ set -euo pipefail
 # ============================================================
 
 green='\033[0;32m'
+yellow='\033[1;33m'
 red='\033[0;31m'
 nocolor='\033[0m'
 
@@ -26,7 +27,7 @@ BUILD_NOLRZ="${BUILD_NOLRZ:-0}"
 BUILD_SYSMEM="${BUILD_SYSMEM:-0}"
 BUILD_NOCONFORM="${BUILD_NOCONFORM:-0}"
 BUILD_COMPAT="${BUILD_COMPAT:-1}"
-BUILD_CUSTOM="${BUILD_CUSTOM:-}"
+BUILD_CUSTOM="${BUILD_CUSTOM:-nolrz}"
 
 # Mas magaan na clean flag kaysa sysmem,noubwc
 CLEAN_DEBUG_FLAGS="${CLEAN_DEBUG_FLAGS:-noubwc}"
@@ -129,15 +130,14 @@ build_lib_for_android() {
         local files
         files="$(grep -rlE '(os_get_option|getenv)\("TU_DEBUG"\)' src/freedreno/vulkan || true)"
         if [[ -z "$files" ]]; then
-            echo -e "${red} TU_DEBUG override pattern not found. Skipping '$name'.${nocolor}"
-            return 0
-        fi
-        for f in $files; do
-            sed -i -E "s/(os_get_option|getenv)\(\"TU_DEBUG\"\)/\"$forced_debug\"/g" "$f"
-        done
-        if grep -rqE '(os_get_option|getenv)\("TU_DEBUG"\)' src/freedreno/vulkan; then
-            echo -e "${red} Some TU_DEBUG reads were not replaced. Skipping '$name'.${nocolor}"
-            return 0
+            echo -e "${yellow} TU_DEBUG override pattern not found. Proceeding with default TU_DEBUG for '$name'.${nocolor}"
+        else
+            for f in $files; do
+                sed -i -E "s/(os_get_option|getenv)\(\"TU_DEBUG\"\)/\"$forced_debug\"/g" "$f"
+            done
+            if grep -rqE '(os_get_option|getenv)\("TU_DEBUG"\)' src/freedreno/vulkan; then
+                echo -e "${yellow} Warning: Some TU_DEBUG reads remained unreplaced in '$name'.${nocolor}"
+            fi
         fi
     fi
 
